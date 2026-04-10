@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:sans-serif;background:#f0eeff;min-height:100vh;color:#1a1a18}
+h1{font-size:22px;font-weight:600;text-align:center;color:#3C3489;padding:14px 0 2px}
+.sub{font-size:13px;color:#7a78b0;text-align:center;margin-bottom:12px}
+
+/* TABS */
+.tabs{display:flex;gap:0;max-width:760px;margin:0 auto 0;border-bottom:2px solid #d0cdf5}
+.tab{padding:8px 18px;font-size:13px;font-weight:600;cursor:pointer;border:none;background:transparent;color:#7a78b0;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tab.active{color:#3C3489;border-bottom:3px solid #534AB7}
+
+/* SCREENS */
+.screen{max-width:760px;margin:0 auto;padding:12px;display:none}
+.screen.open{display:block}
+
+/* SETUP */
+.setup-card{background:#fff;border-radius:14px;padding:20px;border:1px solid #d0cdf5;margin-bottom:12px}
+.setup-card h2{font-size:15px;font-weight:600;color:#3C3489;margin-bottom:12px}
+.player-count{display:flex;gap:8px;flex-wrap:wrap}
+.pc-btn{padding:8px 18px;border-radius:20px;border:2px solid #d0cdf5;background:#f7f6ff;font-size:14px;font-weight:600;cursor:pointer;color:#534AB7}
+.pc-btn.active{background:#534AB7;color:#fff;border-color:#3C3489}
+.players-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:10px}
+.p-setup{border:2px solid #d0cdf5;border-radius:12px;padding:12px;background:#faf9ff;text-align:center}
+.p-setup.active{border-color:#534AB7}
+.emoji-row{display:flex;gap:6px;justify-content:center;margin-bottom:8px;flex-wrap:wrap}
+.em-btn{font-size:22px;cursor:pointer;padding:4px 6px;border-radius:8px;border:2px solid transparent;line-height:1}
+.em-btn.sel{border-color:#534AB7;background:#eeecfc}
+.p-name-inp{width:100%;border:1px solid #d0cdf5;border-radius:8px;padding:6px 10px;font-size:13px;text-align:center;background:#fff;color:#1a1a18}
+.p-name-inp:focus{outline:none;border-color:#534AB7}
+.start-btn{display:block;margin:0 auto;padding:12px 40px;background:#534AB7;color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer}
+.start-btn:hover{background:#3C3489}
+
+/* GAME */
+.turn-banner{text-align:center;font-size:15px;font-weight:600;margin-bottom:8px;padding:8px;background:#fff;border-radius:10px;border:1px solid #d0cdf5}
+.players-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;justify-content:center}
+.p-card{border:2px solid #d0cdf5;border-radius:10px;padding:7px 12px;background:#fff;font-size:12px;flex:1;min-width:120px;max-width:180px;transition:border-color .2s,box-shadow .2s}
+.p-card.active{box-shadow:0 0 0 2px #534AB7}
+.p-card-name{font-weight:700;font-size:14px;display:flex;align-items:center;gap:5px}
+.p-card-info{color:#7a78b0;font-size:11px;margin-top:2px}
+.dice-row{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:10px;flex-wrap:wrap}
+.dice{font-size:34px;transition:transform .15s}
+.dice.rolling{animation:spin .3s ease}
+@keyframes spin{0%{transform:rotate(0deg) scale(1.2)}100%{transform:rotate(360deg) scale(1)}}
+.btn{border:1.5px solid #d0cdf5;background:#fff;border-radius:10px;padding:8px 20px;font-size:14px;font-weight:600;cursor:pointer;color:#534AB7;transition:background .15s}
+.btn:hover{background:#f0eeff}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:#534AB7;color:#fff;border-color:#3C3489}
+.btn.primary:hover{background:#3C3489}
+
+/* BOARD */
+.board-wrap{overflow-x:auto;margin-bottom:10px;border-radius:12px}
+.board{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;min-width:480px;background:#e0ddf5;padding:4px;border-radius:12px}
+.cell{aspect-ratio:1;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;cursor:default;transition:transform .1s}
+.cell.normal{background:#ede9f8}
+.cell.calcolo{background:#dbeeff}
+.cell.problema{background:#dff5e8}
+.cell.geometria{background:#fdf3d8}
+.cell.jolly{background:#fde8f5}
+.cell.avanza{background:#d0f5e0}
+.cell.torna{background:#fde0e0}
+.cell.start{background:#534AB7}
+.cell.finish{background:#3C3489}
+.cell.highlight{transform:scale(1.15);z-index:3;box-shadow:0 0 0 3px #EF9F27}
+.cell-num{font-size:8px;color:#888;line-height:1;position:absolute;top:2px;left:3px}
+.cell-icon{font-size:12px;line-height:1}
+.cell-emoji{font-size:11px;position:absolute;bottom:1px;right:1px;line-height:1}
+
+/* LOG */
+.log{font-size:12px;color:#555;background:#fff;border-radius:8px;padding:7px 12px;max-height:60px;overflow-y:auto;border:1px solid #e0ddf5;margin-bottom:6px}
+
+/* LEGEND */
+.legend{display:flex;flex-wrap:wrap;gap:5px;font-size:11px;margin-bottom:8px}
+.leg-item{padding:2px 8px;border-radius:4px;font-weight:600}
+
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(30,20,80,.75);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+.modal{background:#fff;border-radius:18px;max-width:440px;width:100%;border:2px solid #534AB7;overflow:hidden;box-shadow:0 16px 56px rgba(60,52,137,.35)}
+.modal-head{padding:18px 22px 14px;background:#f7f6ff;border-bottom:2px solid #eeecfc}
+.modal-cat{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+.modal-q{font-size:19px;font-weight:700;line-height:1.4;color:#1a1a18}
+.modal-body{padding:16px 20px 8px;display:flex;flex-direction:column;gap:9px}
+.opt-btn{border:2px solid #e0ddf5;border-radius:12px;padding:13px 16px;font-size:15px;font-weight:600;cursor:pointer;background:#faf9ff;color:#1a1a18;text-align:left;display:flex;align-items:center;gap:12px;line-height:1.3;transition:border-color .12s,background .12s}
+.opt-btn:hover:not(:disabled){background:#f0eeff;border-color:#534AB7}
+.opt-btn:disabled{cursor:default}
+.opt-lbl{width:30px;height:30px;border-radius:8px;background:#eeecfc;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0;color:#534AB7;border:1.5px solid #d0cdf5}
+.opt-btn.correct{background:#e6f8ee;border-color:#1D9E75;color:#085041}
+.opt-btn.correct .opt-lbl{background:#1D9E75;color:#fff;border-color:#1D9E75}
+.opt-btn.wrong{background:#fce8e8;border-color:#e24b4a;color:#791f1f}
+.opt-btn.wrong .opt-lbl{background:#e24b4a;color:#fff;border-color:#e24b4a}
+.modal-result{padding:8px 22px 4px;font-size:15px;font-weight:700;text-align:center}
+.modal-result.ok{color:#1D9E75}
+.modal-result.no{color:#e24b4a}
+.modal-footer{padding:8px 22px 18px}
+.modal-footer .btn{width:100%;font-size:15px;font-weight:700}
+
+/* EDITOR */
+.ed-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+.ed-header h2{font-size:15px;font-weight:700;color:#3C3489}
+.sel-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.sel-row select{border:1.5px solid #d0cdf5;border-radius:8px;padding:7px 12px;font-size:13px;background:#fff;color:#1a1a18;font-weight:600}
+.sel-row select:focus{outline:none;border-color:#534AB7}
+.gen-btn{padding:8px 18px;background:#534AB7;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
+.gen-btn:hover{background:#3C3489}
+.q-list{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;padding-right:4px;margin-bottom:10px}
+.q-item{border:1.5px solid #d0cdf5;border-radius:10px;padding:10px 12px;background:#fff}
+.q-row{display:flex;align-items:flex-start;gap:8px;margin-bottom:7px}
+.q-num{font-size:11px;font-weight:700;color:#7a78b0;white-space:nowrap;margin-top:3px}
+.q-inp{flex:1;border:1.5px solid #d0cdf5;border-radius:7px;padding:6px 9px;font-size:13px;background:#faf9ff;color:#1a1a18;resize:none}
+.q-inp:focus{outline:none;border-color:#534AB7}
+.del-q{background:none;border:none;cursor:pointer;font-size:17px;color:#bbb;padding:0 2px}
+.del-q:hover{color:#e24b4a}
+.opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.ow{display:flex;align-items:center;gap:5px}
+.ol{font-size:11px;font-weight:700;color:#7a78b0;width:14px}
+.oi{flex:1;border:1.5px solid #d0cdf5;border-radius:7px;padding:5px 8px;font-size:12px;background:#faf9ff;color:#1a1a18}
+.oi:focus{outline:none;border-color:#534AB7}
+.oi.correct-opt{border-color:#1D9E75;background:#e6f8ee}
+.corr-row{display:flex;align-items:center;gap:8px;font-size:12px;color:#7a78b0}
+.corr-row select{border:1.5px solid #d0cdf5;border-radius:7px;padding:4px 8px;font-size:12px;background:#faf9ff;color:#1a1a18}
+.add-q{width:100%;border:2px dashed #d0cdf5;border-radius:8px;padding:8px;font-size:13px;cursor:pointer;background:transparent;color:#7a78b0;font-weight:600}
+.add-q:hover{background:#f7f6ff}
+.save-row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.info-box{font-size:12px;color:#534AB7;background:#f0eeff;border-radius:8px;padding:8px 12px;border-left:3px solid #534AB7;margin-bottom:10px}
+
+/* WIN */
+.win-screen{text-align:center;padding:30px 20px}
+.win-emoji{font-size:60px;margin-bottom:12px}
+.win-title{font-size:24px;font-weight:800;color:#3C3489;margin-bottom:6px}
+.win-sub{font-size:14px;color:#7a78b0;margin-bottom:20px}
+.scores-list{display:flex;flex-direction:column;gap:6px;max-width:300px;margin:0 auto 20px}
+.score-row{display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:10px;padding:8px 14px;border:1.5px solid #d0cdf5;font-weight:600}
+</style>
+</head>
+<body>
+<h1>🎲 MatematicaQuest</h1>
+<div class="sub">Gioco dell'oca didattico — Scuola Media</div>
+
+<div class="tabs" id="tabs">
+  <button class="tab active" onclick="gotoTab('setup')" id="tab-setup">⚙️ Impostazioni</button>
+  <button class="tab" onclick="gotoTab('game')" id="tab-game">🎮 Gioco</button>
+  <button class="tab" onclick="gotoTab('editor')" id="tab-editor">✏️ Lessonyet</button>
+</div>
+
+<div class="screen open" id="screen-setup"></div>
+<div class="screen" id="screen-game"></div>
+<div class="screen" id="screen-editor"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATI DOMANDE
+// ═══════════════════════════════════════════════
+const CURRICULUM = {
+  "1":{
+    "Numeri primi e MCD/mcm":[
+      {q:"Qual è la scomposizione in fattori primi di 12?",opts:["2²×3","2×6","3×4","2³"],ans:0},
+      {q:"Qual è il MCD di 12 e 18?",opts:["3","6","9","12"],ans:1},
+      {q:"Qual è il mcm di 4 e 6?",opts:["12","8","24","6"],ans:0},
+      {q:"12 è un numero primo?",opts:["Sì","No, è divisibile per 2","No, è divisibile per 3","No, è pari"],ans:1},
+      {q:"Qual è il MCD di 24 e 36?",opts:["6","8","12","4"],ans:2},
+      {q:"Qual è il mcm di 5 e 7?",opts:["12","35","25","14"],ans:1},
+      {q:"Quanti divisori ha il numero 6?",opts:["2","3","4","5"],ans:2},
+      {q:"Quale tra questi è un numero primo?",opts:["9","15","17","21"],ans:2},
+    ],
+    "Frazioni":[
+      {q:"Quanto fa 1/2 + 1/3?",opts:["2/5","5/6","2/6","3/5"],ans:1},
+      {q:"Semplifica 18/24:",opts:["3/4","2/3","9/12","6/8"],ans:0},
+      {q:"Quanto fa 3/4 × 8?",opts:["6","8","12","3"],ans:0},
+      {q:"Quanto fa 2/3 ÷ 4?",opts:["1/6","8/3","2/12","1/3"],ans:0},
+      {q:"Qual è la frazione complementare di 3/5?",opts:["2/5","5/3","3/2","5/2"],ans:0},
+      {q:"Quanto fa 5/6 − 1/3?",opts:["4/3","1/2","4/6","1/6"],ans:1},
+      {q:"Quale frazione è equivalente a 2/4?",opts:["3/5","1/2","4/6","3/6"],ans:1},
+      {q:"Quanto fa 3/5 di 25?",opts:["10","12","15","9"],ans:2},
+    ],
+    "Geometria: punti, rette e angoli":[
+      {q:"Quanti gradi misura un angolo retto?",opts:["45°","180°","90°","60°"],ans:2},
+      {q:"Due rette parallele:",opts:["Si incontrano in un punto","Non si incontrano mai","Sono perpendicolari","Formano un angolo acuto"],ans:1},
+      {q:"Un angolo acuto misura:",opts:["Esattamente 90°","Più di 90°","Meno di 90°","180°"],ans:2},
+      {q:"Quanti gradi misura un angolo piatto?",opts:["90°","270°","360°","180°"],ans:3},
+      {q:"Due rette perpendicolari formano angoli di:",opts:["45°","60°","90°","120°"],ans:2},
+    ],
+    "Poligoni, triangoli e quadrilateri":[
+      {q:"Un triangolo equilatero ha tutti i lati:",opts:["Diversi","Due uguali","Tutti uguali","Nessuno uguale"],ans:2},
+      {q:"Qual è il perimetro di un quadrato con lato 5 cm?",opts:["10 cm","25 cm","15 cm","20 cm"],ans:3},
+      {q:"L'area di un rettangolo di base 8 e altezza 3 è:",opts:["22","11","24","16"],ans:2},
+      {q:"Un parallelogramma ha:",opts:["4 lati uguali","Lati opposti paralleli","Tutti gli angoli retti","3 lati"],ans:1},
+      {q:"Quanti lati ha un esagono?",opts:["5","7","8","6"],ans:3},
+      {q:"L'area di un triangolo con base 6 e altezza 4 è:",opts:["24","12","10","20"],ans:1},
+      {q:"Qual è il perimetro di un triangolo con lati 3, 4 e 5?",opts:["10","11","12","9"],ans:2},
+      {q:"Un trapezio ha esattamente una coppia di lati:",opts:["Perpendicolari","Paralleli","Uguali","Adiacenti"],ans:1},
+    ],
+  },
+  "2":{
+    "Numeri decimali e percentuali":[
+      {q:"Quanto fa 0,5 × 0,4?",opts:["0,9","0,2","0,02","2"],ans:1},
+      {q:"Quanto fa il 20% di 150?",opts:["20","25","30","35"],ans:2},
+      {q:"Converti 3/4 in numero decimale:",opts:["0,25","0,5","0,75","1,25"],ans:2},
+      {q:"Quanto fa il 15% di 80?",opts:["10","12","15","8"],ans:1},
+      {q:"Quanto fa 1,2 × 3?",opts:["3,2","3,6","4,2","3,0"],ans:1},
+      {q:"Il 25% di 200 è:",opts:["25","50","75","40"],ans:1},
+    ],
+    "Proporzioni":[
+      {q:"Trova x: 3:4 = x:12",opts:["6","8","9","4"],ans:2},
+      {q:"Nella proporzione 2:5 = 4:x, x vale:",opts:["8","10","6","12"],ans:1},
+      {q:"Se 5 quaderni costano €7,50, quanto costano 8?",opts:["€10","€11","€12","€11,50"],ans:2},
+      {q:"Quale proprietà dice che il prodotto dei medi = prodotto degli estremi?",opts:["Prop. dello scambio","Prop. fondamentale","Prop. inversa","Prop. composta"],ans:1},
+    ],
+    "Monomi e polinomi":[
+      {q:"Qual è il grado del monomio 3x²y?",opts:["2","3","1","4"],ans:1},
+      {q:"Quanto fa 2x + 3x?",opts:["5x²","5x","6x","x⁵"],ans:1},
+      {q:"Qual è il coefficiente di −4xy?",opts:["4","xy","−4","1"],ans:2},
+      {q:"Quanto fa (x+2)+(x−3)?",opts:["2x+5","2x−1","x−1","2x+1"],ans:1},
+    ],
+    "Teorema di Pitagora":[
+      {q:"In un triangolo rettangolo con cateti 3 e 4, l'ipotenusa è:",opts:["5","6","7","√7"],ans:0},
+      {q:"Il teorema di Pitagora dice che: a²+b²=",opts:["c","c²","2c","c³"],ans:1},
+      {q:"Un triangolo con lati 5, 12, 13 è:",opts:["Equilatero","Isoscele","Rettangolo","Ottusangolo"],ans:2},
+      {q:"Con ipotenusa 10 e un cateto 6, l'altro cateto è:",opts:["4","6","8","√64"],ans:2},
+    ],
+    "Cerchio e solidi":[
+      {q:"La formula dell'area del cerchio è:",opts:["2πr","πr²","πd","2πr²"],ans:1},
+      {q:"La formula della circonferenza è:",opts:["πr","πr²","2πr","πd²"],ans:2},
+      {q:"Un poliedro con 6 facce quadrate è:",opts:["Cilindro","Cubo","Prisma triangolare","Piramide"],ans:1},
+      {q:"Quante facce ha un tetraedro?",opts:["3","4","5","6"],ans:1},
+    ],
+  },
+  "3":{
+    "Calcolo letterale e prodotti notevoli":[
+      {q:"Quanto fa (a+b)²?",opts:["a²+b²","a²+ab+b²","a²+2ab+b²","2a+2b"],ans:2},
+      {q:"Quanto fa (a−b)(a+b)?",opts:["a²+b²","a²−b²","a²−2ab+b²","2ab"],ans:1},
+      {q:"Semplifica: 3x²−x²",opts:["2x²","2x","3x","4x²"],ans:0},
+      {q:"Quanto fa (2x)²?",opts:["2x²","4x²","4x","2x"],ans:1},
+    ],
+    "Equazioni di primo grado":[
+      {q:"Risolvi: 2x + 4 = 10",opts:["x=2","x=3","x=4","x=7"],ans:1},
+      {q:"Risolvi: 3x − 6 = 9",opts:["x=3","x=4","x=5","x=6"],ans:2},
+      {q:"Risolvi: x/2 = 5",opts:["x=2,5","x=7","x=10","x=3"],ans:2},
+      {q:"Risolvi: 5x = 3x + 8",opts:["x=2","x=3","x=4","x=5"],ans:2},
+      {q:"Risolvi: 2(x+3) = 14",opts:["x=3","x=4","x=5","x=7"],ans:1},
+    ],
+    "Piano cartesiano e rette":[
+      {q:"La distanza tra (0,0) e (3,4) è:",opts:["5","7","6","√7"],ans:0},
+      {q:"Il punto medio tra (2,4) e (6,8) è:",opts:["(4,6)","(3,5)","(8,12)","(4,4)"],ans:0},
+      {q:"La retta y=2x+1 ha pendenza:",opts:["1","2","−1","3"],ans:1},
+      {q:"Dove interseca l'asse y la retta y=3x−4?",opts:["(0,3)","(0,−4)","(4,0)","(0,4)"],ans:1},
+    ],
+    "Probabilità e statistica":[
+      {q:"Lanciando un dado, la prob. di ottenere 3 è:",opts:["1/3","1/2","1/6","2/6"],ans:2},
+      {q:"La media di 4, 6, 8 è:",opts:["5","6","7","8"],ans:1},
+      {q:"La moda di {2,3,3,4,5} è:",opts:["2","3","4","5"],ans:1},
+      {q:"Qual è la probabilità di estrarre una pallina rossa da un sacchetto con 3 rosse e 7 blu?",opts:["3/10","7/10","1/3","1/2"],ans:0},
+    ],
+    "Scomposizione di polinomi":[
+      {q:"Scomponi: x²−9",opts:["(x−3)²","(x+3)(x−3)","(x+9)(x−1)","(x−9)"],ans:1},
+      {q:"Scomponi: x²+4x+4",opts:["(x+2)²","(x+4)(x+1)","(x+2)(x−2)","(x+4)²"],ans:0},
+      {q:"Scomponi: 2x²+4x",opts:["2x(x+2)","2(x²+2x)","x(2x+4)","(2x+4)x"],ans:0},
+    ],
+  }
+};
+
+// ═══════════════════════════════════════════════
+// STATO GLOBALE
+// ═══════════════════════════════════════════════
+const EMOJIS = ['🧙‍♂️','🦸‍♀️','🤖','🦊'];
+const COLORS = ['#534AB7','#E24B4A','#1D9E75','#EF9F27'];
+const LETTERS = ['A','B','C','D'];
+const ICONS = {start:'🏁',finish:'🏆',normal:'·',domanda:'❓',jolly:'⭐',avanza:'⬆️',torna:'⬇️'};
+
+let setupState = {nPlayers:2, players:[
+  {name:'Giocatore 1',emoji:'🧙‍♂️'},
+  {name:'Giocatore 2',emoji:'🦸‍♀️'},
+  {name:'Giocatore 3',emoji:'🤖'},
+  {name:'Giocatore 4',emoji:'🦊'},
+]};
+
+let editorState = {classe:'1', argomento:Object.keys(CURRICULUM['1'])[0]};
+let activeQuestions = []; // domande attive per il gioco
+
+let cells = [];
+let gstate = null;
+
+// ═══════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════
+function gotoTab(t){
+  ['setup','game','editor'].forEach(s=>{
+    document.getElementById('screen-'+s).classList.toggle('open',s===t);
+    document.getElementById('tab-'+s).classList.toggle('active',s===t);
+  });
+  if(t==='setup') renderSetup();
+  if(t==='editor') renderEditor();
+}
+
+// ═══════════════════════════════════════════════
+// SETUP
+// ═══════════════════════════════════════════════
+function renderSetup(){
+  const el=document.getElementById('screen-setup');
+  const n=setupState.nPlayers;
+  el.innerHTML=`
+  <div class="setup-card">
+    <h2>Quanti giocatori?</h2>
+    <div class="player-count">
+      ${[2,3,4].map(i=>`<button class="pc-btn${n===i?' active':''}" onclick="setNPlayers(${i})">${i} giocatori</button>`).join('')}
+    </div>
+  </div>
+  <div class="setup-card">
+    <h2>Scegli personaggio e nome</h2>
+    <div class="players-grid" id="psetup-grid"></div>
+  </div>
+  <div style="text-align:center;margin-bottom:16px">
+    <button class="start-btn" onclick="startGame()">▶️ Inizia la partita!</button>
+  </div>`;
+  const grid=el.querySelector('#psetup-grid');
+  for(let i=0;i<n;i++){
+    const p=setupState.players[i];
+    const div=document.createElement('div');
+    div.className=`p-setup active`;
+    div.style.borderColor=COLORS[i];
+    div.innerHTML=`
+      <div class="emoji-row">
+        ${EMOJIS.map((e,j)=>`<span class="em-btn${p.emoji===e?' sel':''}" onclick="selEmoji(${i},'${e}')">${e}</span>`).join('')}
+      </div>
+      <input class="p-name-inp" value="${p.name}" oninput="setName(${i},this.value)" maxlength="14">`;
+    grid.appendChild(div);
+  }
+}
+
+function setNPlayers(n){setupState.nPlayers=n;renderSetup();}
+function selEmoji(i,e){setupState.players[i].emoji=e;renderSetup();}
+function setName(i,v){setupState.players[i].name=v||'Giocatore '+(i+1);}
+
+// ═══════════════════════════════════════════════
+// CELLA LAYOUT
+// ═══════════════════════════════════════════════
+function buildCells(nQ){
+  const types=[];
+  // Ogni ~3 caselle una domanda, il resto normale + speciali
+  for(let i=0;i<60;i++){
+    if(i===0){types.push('start');continue;}
+    if(i===59){types.push('finish');continue;}
+    if([10,20,30,40,50].includes(i)){types.push('avanza');continue;}
+    if([8,18,28,38,48].includes(i)){types.push('torna');continue;}
+    if([5,15,25,35,45,55].includes(i)){types.push('jolly');continue;}
+    types.push(i%3===0?'normal':'domanda');
+  }
+  return types;
+}
+
+// ═══════════════════════════════════════════════
+// START GAME
+// ═══════════════════════════════════════════════
+function startGame(){
+  // Se non ci sono domande attive, usiamo quelle della classe 1
+  if(!activeQuestions.length){
+    let all=[];
+    Object.values(CURRICULUM['1']).forEach(qs=>all=all.concat(qs));
+    activeQuestions=all;
+  }
+  cells=buildCells(activeQuestions.length);
+  const n=setupState.nPlayers;
+  gstate={
+    players: setupState.players.slice(0,n).map((p,i)=>({...p,pos:0,score:0,color:COLORS[i]})),
+    turn:0, phase:'roll', diceVal:null, log:[], modal:null, winner:null, animating:false
+  };
+  gotoTab('game');
+  renderGame();
+}
+
+// ═══════════════════════════════════════════════
+// GAME RENDER
+// ═══════════════════════════════════════════════
+function renderGame(){
+  const app=document.getElementById('screen-game');
+  app.innerHTML='';
+  if(gstate===null){
+    app.innerHTML='<div style="text-align:center;padding:30px;color:#7a78b0">Configura e avvia una partita dalla scheda ⚙️ Impostazioni</div>';
+    return;
+  }
+  if(gstate.winner){renderWin(app);return;}
+
+  // Turn banner
+  const p=gstate.players[gstate.turn];
+  const tb=document.createElement('div');
+  tb.className='turn-banner';
+  tb.innerHTML=`${p.emoji} <span style="color:${p.color}">${p.name}</span> — il tuo turno`;
+  app.appendChild(tb);
+
+  // Players bar
+  const pb=document.createElement('div');
+  pb.className='players-bar';
+  gstate.players.forEach((pl,i)=>{
+    const c=document.createElement('div');
+    c.className='p-card'+(gstate.turn===i?' active':'');
+    c.style.borderColor=pl.color;
+    c.innerHTML=`<div class="p-card-name" style="color:${pl.color}">${pl.emoji} ${pl.name}</div><div class="p-card-info">Casella ${pl.pos} · ${pl.score} pt</div>`;
+    pb.appendChild(c);
+  });
+  app.appendChild(pb);
+
+  // Dice row
+  const dr=document.createElement('div');
+  dr.className='dice-row';
+  const diceEl=document.createElement('div');
+  diceEl.className='dice';diceEl.id='dice-el';
+  const faces=['','⚀','⚁','⚂','⚃','⚄','⚅'];
+  diceEl.textContent=gstate.diceVal?faces[gstate.diceVal]:'🎲';
+  dr.appendChild(diceEl);
+  const rollBtn=document.createElement('button');
+  rollBtn.className='btn primary';
+  rollBtn.id='roll-btn';
+  rollBtn.textContent=gstate.phase==='roll'?'🎲 Lancia il dado':gstate.phase==='next'?'Prossimo turno ➜':'...';
+  rollBtn.disabled=gstate.phase==='question'||gstate.animating;
+  rollBtn.onclick=gstate.phase==='roll'?doRoll:gstate.phase==='next'?nextTurn:null;
+  dr.appendChild(rollBtn);
+  app.appendChild(dr);
+
+  // Board
+  const bw=document.createElement('div');bw.className='board-wrap';
+  const board=document.createElement('div');board.className='board';board.id='board';
+  const ordered=[];
+  for(let row=0;row<6;row++){
+    const rc=[];
+    for(let col=0;col<10;col++) rc.push(row*10+col);
+    if(row%2===1) rc.reverse();
+    rc.forEach(n=>ordered.push(n));
+  }
+  ordered.forEach(n=>{
+    const t=cells[n]||'normal';
+    const cell=document.createElement('div');
+    cell.className=`cell ${t}`;cell.id=`cell-${n}`;
+    const numEl=document.createElement('div');numEl.className='cell-num';
+    numEl.textContent=n===0?'S':n===59?'F':n;
+    const iconEl=document.createElement('div');iconEl.className='cell-icon';
+    iconEl.textContent=ICONS[t]||'·';
+    cell.appendChild(numEl);cell.appendChild(iconEl);
+    // Pedine
+    gstate.players.forEach((pl,i)=>{
+      if(pl.pos===n){
+        const dot=document.createElement('span');
+        dot.className='cell-emoji';dot.id=`pawn-${i}`;
+        dot.style.right=(i%2*13+1)+'px';
+        dot.style.bottom=(Math.floor(i/2)*13+1)+'px';
+        dot.textContent=pl.emoji;
+        cell.appendChild(dot);
+      }
+    });
+    board.appendChild(cell);
+  });
+  bw.appendChild(board);app.appendChild(bw);
+
+  // Log
+  const log=document.createElement('div');log.className='log';
+  log.innerHTML=gstate.log.slice(-5).reverse().map(l=>`<div>${l}</div>`).join('');
+  app.appendChild(log);
+
+  // Legend
+  const leg=document.createElement('div');leg.className='legend';
+  [['#dbeeff','#0c447c','❓ Domanda'],['#fde8f5','#72243e','⭐ Jolly'],['#d0f5e0','#085041','⬆️ +2'],['#fde0e0','#791f1f','⬇️ −2']].forEach(([bg,col,label])=>{
+    const s=document.createElement('span');
+    s.className='leg-item';s.style=`background:${bg};color:${col}`;s.textContent=label;
+    leg.appendChild(s);
+  });
+  app.appendChild(leg);
+
+  if(gstate.modal) renderModal(app);
+}
+
+// ═══════════════════════════════════════════════
+// ANIMAZIONE PEDINA
+// ═══════════════════════════════════════════════
+function animateMove(playerIdx, fromPos, toPos, callback){
+  gstate.animating=true;
+  let cur=fromPos;
+  const step=()=>{
+    // rimuovi highlight precedente
+    const prev=document.getElementById(`cell-${cur}`);
+    if(prev) prev.classList.remove('highlight');
+    cur++;
+    if(cur>toPos){gstate.animating=false;callback();return;}
+    // sposta pedina visivamente
+    const oldCell=document.getElementById(`cell-${cur-1}`);
+    const newCell=document.getElementById(`cell-${cur}`);
+    if(oldCell){const old=oldCell.querySelector(`#pawn-${playerIdx}`);if(old) old.remove();}
+    if(newCell){
+      newCell.classList.add('highlight');
+      const dot=document.createElement('span');
+      dot.className='cell-emoji';dot.id=`pawn-${playerIdx}`;
+      dot.style.right=(playerIdx%2*13+1)+'px';
+      dot.style.bottom=(Math.floor(playerIdx/2)*13+1)+'px';
+      dot.textContent=gstate.players[playerIdx].emoji;
+      newCell.appendChild(dot);
+    }
+    setTimeout(step, cur===toPos?350:220);
+  };
+  setTimeout(step,100);
+}
+
+// ═══════════════════════════════════════════════
+// GAME LOGIC
+// ═══════════════════════════════════════════════
+function doRoll(){
+  if(gstate.animating) return;
+  const val=Math.ceil(Math.random()*6);
+  gstate.diceVal=val;
+  // animazione dado
+  const dEl=document.getElementById('dice-el');
+  if(dEl){dEl.classList.add('rolling');setTimeout(()=>dEl.classList.remove('rolling'),300);}
+  const faces=['','⚀','⚁','⚂','⚃','⚄','⚅'];
+  if(dEl) setTimeout(()=>{dEl.textContent=faces[val];},300);
+
+  const p=gstate.players[gstate.turn];
+  const oldPos=p.pos;
+  const newPos=Math.min(p.pos+val,59);
+  gstate.log.push(`${p.emoji} ${p.name} tira ${val}`);
+
+  // Disabilita bottone durante animazione
+  const rb=document.getElementById('roll-btn');
+  if(rb){rb.disabled=true;}
+
+  animateMove(gstate.turn, oldPos, newPos, ()=>{
+    p.pos=newPos;
+    const t=cells[newPos];
+    gstate.log.push(`→ casella ${newPos}`);
+    if(newPos===59){gstate.winner=p.name;renderGame();return;}
+    if(t==='avanza'){
+      const np2=Math.min(newPos+2,59);
+      gstate.log.push(`⬆️ Avanza di 2!`);
+      animateMove(gstate.turn,newPos,np2,()=>{
+        p.pos=np2;gstate.phase='next';renderGame();
+      });
+      return;
+    }
+    if(t==='torna'){
+      const np2=Math.max(newPos-2,0);
+      gstate.log.push(`⬇️ Torna di 2!`);
+      animateMove(gstate.turn,newPos,np2,()=>{
+        p.pos=np2;gstate.phase='next';renderGame();
+      });
+      return;
+    }
+    if(t==='normal'||t==='start'){gstate.phase='next';renderGame();return;}
+    // domanda o jolly
+    const pool= t==='jolly'
+      ? activeQuestions.filter((_,i)=>i%7===0).concat(activeQuestions.slice(0,3))
+      : activeQuestions;
+    const d=pool.length?pool[Math.floor(Math.random()*pool.length)]:{q:'Brava! Nessuna domanda disponibile.',opts:['OK','—','—','—'],ans:0};
+    gstate.modal={d,type:t,answered:false,chosen:-1};
+    gstate.phase='question';
+    renderGame();
+  });
+}
+
+function nextTurn(){
+  gstate.turn=(gstate.turn+1)%gstate.players.length;
+  gstate.phase='roll';
+  gstate.diceVal=null;
+  renderGame();
+}
+
+function answerQ(i){
+  if(gstate.modal.answered) return;
+  const ok=i===gstate.modal.d.ans;
+  gstate.modal.answered=true;gstate.modal.chosen=i;
+  const p=gstate.players[gstate.turn];
+  if(ok){p.score+=2;gstate.log.push(`✅ ${p.name} +2 pt`);}
+  else{gstate.log.push(`❌ ${p.name} sbagliato`);}
+  renderGame();
+}
+
+function renderModal(app){
+  const {d,answered,chosen,type}=gstate.modal;
+  const catColor=type==='jolly'?'#72243e':'#0c447c';
+  const catLabel=type==='jolly'?'⭐ Jolly':'❓ Domanda';
+  const bg=document.createElement('div');bg.className='modal-bg';
+  const modal=document.createElement('div');modal.className='modal';
+  const head=document.createElement('div');head.className='modal-head';
+  head.innerHTML=`<div class="modal-cat" style="color:${catColor}">${catLabel}</div><div class="modal-q">${d.q}</div>`;
+  modal.appendChild(head);
+  const body=document.createElement('div');body.className='modal-body';
+  d.opts.forEach((o,i)=>{
+    const btn=document.createElement('button');btn.className='opt-btn';
+    if(answered){
+      if(i===d.ans) btn.classList.add('correct');
+      else if(i===chosen) btn.classList.add('wrong');
+      btn.disabled=true;
+    }
+    btn.innerHTML=`<span class="opt-lbl">${LETTERS[i]}</span><span>${o}</span>`;
+    if(!answered) btn.onclick=()=>answerQ(i);
+    body.appendChild(btn);
+  });
+  modal.appendChild(body);
+  if(answered){
+    const res=document.createElement('div');
+    res.className='modal-result '+(chosen===d.ans?'ok':'no');
+    res.textContent=chosen===d.ans?'✅ Corretto! +2 punti':'❌ Risposta sbagliata';
+    modal.appendChild(res);
+    const foot=document.createElement('div');foot.className='modal-footer';
+    foot.style.marginTop='8px';
+    const btn=document.createElement('button');btn.className='btn primary';
+    btn.textContent='Continua ➜';
+    btn.onclick=()=>{gstate.modal=null;gstate.phase='next';renderGame();};
+    foot.appendChild(btn);modal.appendChild(foot);
+  }
+  bg.appendChild(modal);app.appendChild(bg);
+}
+
+function renderWin(app){
+  const sorted=[...gstate.players].sort((a,b)=>b.score-a.score);
+  app.innerHTML=`
+  <div class="win-screen">
+    <div class="win-emoji">${gstate.players.find(p=>p.name===gstate.winner)?.emoji||'🏆'}</div>
+    <div class="win-title">${gstate.winner} ha vinto!</div>
+    <div class="win-sub">Classifica finale</div>
+    <div class="scores-list">
+      ${sorted.map((p,i)=>`<div class="score-row"><span>${['🥇','🥈','🥉','4️⃣'][i]} ${p.emoji} ${p.name}</span><span style="color:${p.color}">${p.score} pt</span></div>`).join('')}
+    </div>
+    <button class="start-btn" onclick="gotoTab('setup')">🔄 Nuova partita</button>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════
+// EDITOR / LESSONYET
+// ═══════════════════════════════════════════════
+function renderEditor(){
+  const el=document.getElementById('screen-editor');
+  const cl=editorState.classe;
+  const arg=editorState.argomento;
+  const args=Object.keys(CURRICULUM[cl]);
+  if(!args.includes(arg)) editorState.argomento=args[0];
+  const domande=CURRICULUM[cl][editorState.argomento]||[];
+
+  el.innerHTML=`
+  <div class="info-box">📚 <b>Lessonyet</b> — Seleziona classe e argomento, poi clicca <b>Carica nel gioco</b>. Puoi modificare ogni domanda prima di usarla.</div>
+  <div class="ed-header"><h2>Generatore domande</h2></div>
+  <div class="sel-row">
+    <select id="sel-classe" onchange="changeClasse(this.value)">
+      <option value="1"${cl==='1'?' selected':''}>1ª Media</option>
+      <option value="2"${cl==='2'?' selected':''}>2ª Media</option>
+      <option value="3"${cl==='3'?' selected':''}>3ª Media</option>
+    </select>
+    <select id="sel-arg" onchange="changeArg(this.value)">
+      ${Object.keys(CURRICULUM[cl]).map(a=>`<option value="${a}"${a===editorState.argomento?' selected':''}>${a}</option>`).join('')}
+    </select>
+    <button class="gen-btn" onclick="loadIntoGame()">▶️ Carica nel gioco</button>
+  </div>
+  <div class="q-list" id="q-list"></div>
+  <button class="add-q" onclick="addQuestion()">+ Aggiungi domanda</button>
+  <div class="save-row">
+    <button class="btn primary" onclick="loadIntoGame();gotoTab('game')">✅ Salva e vai al gioco</button>
+  </div>`;
+
+  renderQList();
+}
+
+function renderQList(){
+  const cl=editorState.classe;
+  const arg=editorState.argomento;
+  const domande=CURRICULUM[cl][arg]||[];
+  const list=document.getElementById('q-list');
+  if(!list) return;
+  list.innerHTML='';
+  domande.forEach((d,i)=>list.appendChild(buildQItem(cl,arg,d,i)));
+}
+
+function changeClasse(v){
+  editorState.classe=v;
+  editorState.argomento=Object.keys(CURRICULUM[v])[0];
+  renderEditor();
+}
+function changeArg(v){editorState.argomento=v;renderQList();}
+
+function buildQItem(cl,arg,d,i){
+  const item=document.createElement('div');item.className='q-item';
+  item.innerHTML=`
+    <div class="q-row">
+      <span class="q-num">Q${i+1}</span>
+      <textarea class="q-inp" rows="2">${d.q}</textarea>
+      <button class="del-q" title="Elimina">✕</button>
+    </div>
+    <div class="opts-grid">
+      ${d.opts.map((o,j)=>`<div class="ow"><span class="ol">${LETTERS[j]}</span><input class="oi${d.ans===j?' correct-opt':''}" type="text" value="${o}"></div>`).join('')}
+    </div>
+    <div class="corr-row">
+      Risposta corretta:
+      <select>${d.opts.map((_,j)=>`<option value="${j}"${d.ans===j?' selected':''}>${LETTERS[j]}</option>`).join('')}</select>
+    </div>`;
+  item.querySelector('textarea').oninput=e=>{CURRICULUM[cl][arg][i].q=e.target.value;};
+  item.querySelectorAll('.oi').forEach((inp,j)=>{
+    inp.oninput=e=>{CURRICULUM[cl][arg][i].opts[j]=e.target.value;};
+  });
+  const sel=item.querySelector('select');
+  sel.onchange=()=>{
+    const v=parseInt(sel.value);
+    CURRICULUM[cl][arg][i].ans=v;
+    item.querySelectorAll('.oi').forEach((inp,j)=>inp.classList.toggle('correct-opt',j===v));
+  };
+  item.querySelector('.del-q').onclick=()=>{CURRICULUM[cl][arg].splice(i,1);renderQList();};
+  return item;
+}
+
+function addQuestion(){
+  const {classe:cl,argomento:arg}=editorState;
+  CURRICULUM[cl][arg].push({q:'Nuova domanda',opts:['A','B','C','D'],ans:0});
+  renderQList();
+  setTimeout(()=>{const l=document.getElementById('q-list');if(l)l.scrollTop=l.scrollHeight;},50);
+}
+
+function loadIntoGame(){
+  const {classe:cl,argomento:arg}=editorState;
+  activeQuestions=[...CURRICULUM[cl][arg]];
+  // aggiorna anche il banner
+  const ib=document.querySelector('.info-box');
+  if(ib) ib.innerHTML=`✅ Caricate <b>${activeQuestions.length} domande</b> di <b>${arg}</b> (${cl}ª Media) nel gioco!`;
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+renderSetup();
+</script>
+</body>
+</html>
